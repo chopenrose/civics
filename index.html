@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Civic Classroom — Teacher-led Voting Campaign (Classes 6–8)</title>
+<style>
+:root{--saffron:#FF9933;--white:#ffffff;--green:#138808;--bg:#f6f7f9;--card:#fff;--text:#092022;--muted:#546b70}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto;background:linear-gradient(180deg,var(--saffron),var(--white) 48%,var(--green));color:var(--text);-webkit-font-smoothing:antialiased}
+.app{max-width:1100px;margin:20px auto;padding:20px}
+.header{display:flex;gap:16px;align-items:center}
+.logo{width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,var(--saffron),var(--green));color:var(--white);display:flex;align-items:center;justify-content:center;font-weight:800}
+.title h1{margin:0;font-size:20px}
+.title p{margin:2px 0 0;color:var(--muted)}
+.container{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:16px}
+.card{background:rgba(255,255,255,0.98);padding:16px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.08)}
+.scenario-title{font-weight:800;margin:0 0 6px}
+.scenario-text{color:var(--muted);margin:0 0 12px}
+.options{display:grid;grid-template-columns:1fr;gap:8px}
+.opt{padding:10px;border-radius:8px;border:2px solid rgba(0,0,0,0.04);background:#fff}
+.opt.perfect{border-color:var(--green);background:rgba(19,136,8,0.04)}
+.opt.second{border-color:var(--saffron);background:rgba(255,153,51,0.04)}
+.controls{display:flex;gap:8px;margin-top:12px}
+.btn{padding:10px 12px;border-radius:8px;border:none;cursor:pointer;background:linear-gradient(90deg,var(--saffron),var(--green));color:var(--white);font-weight:700}
+.btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--text)}
+.vote-panel{margin-top:12px;padding:10px;border-radius:8px;border:1px dashed rgba(0,0,0,0.06);background:linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0.9))}
+.vote-row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.vote-row label{flex:1}
+.vote-row input[type=number]{width:80px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06)}
+.status{margin-top:10px;color:var(--muted)}
+.right-column{display:flex;flex-direction:column;gap:12px}
+.score-box{padding:12px;border-radius:8px;background:linear-gradient(180deg,#fff,#f9f9f9);border-left:6px solid var(--green)}
+.meter{height:18px;border-radius:999px;background:#eef6ea;overflow:hidden;margin-top:8px}
+.meter > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--saffron),var(--green));transition:width 700ms}
+.dashboard{padding:12px;border-radius:8px;background:linear-gradient(180deg,#fff,#f9f9f9);border-left:6px solid var(--saffron)}
+.table{font-size:14px}
+.small{font-size:13px;color:var(--muted)}
+.footer{margin-top:14px;color:var(--muted);font-size:13px}
+@media(max-width:980px){.container{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">CQ</div>
+    <div class="title">
+      <h1>Civic Classroom — Teacher-led Voting Campaign</h1>
+      <p class="small">Classes 6–8 — continuous campaign | teacher runs debate & records class votes</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card" id="mainCard">
+      <div id="scenarioArea">
+        <div class="scenario-title" id="scTitle">Loading...</div>
+        <div class="scenario-text" id="scText">—</div>
+        <div class="options" id="optionsList"></div>
+
+        <div class="vote-panel" id="debatePanel">
+          <div><strong>Debate stage (teacher)</strong></div>
+          <div class="small">Use this box to summarise class discussion, arguments and consensus points. Then enter final vote counts below.</div>
+          <textarea id="debateNotes" style="width:100%;height:90px;margin-top:8px;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)"></textarea>
+
+          <div style="margin-top:10px"><strong>Enter votes (total must equal <span id="classSize">20</span>)</strong></div>
+          <div id="voteInputs"></div>
+
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn" id="recordVotes">Record Votes & Show Result</button>
+            <button class="btn ghost" id="clearVotes">Clear</button>
+          </div>
+
+          <div class="status" id="voteStatus"></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn" id="prevBtn">Previous</button>
+          <button class="btn" id="nextBtn">Next Scenario</button>
+          <button class="btn ghost" id="finishBtn">Finish Campaign</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-column">
+      <div class="score-box">
+        <div><strong>Campaign Progress</strong></div>
+        <div class="small">Current score (sum of chapters):</div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><div id="scoreDisplay">0</div><div id="roundDisplay">Round 0/26</div></div>
+        <div class="meter"><i id="scoreMeter"></i></div>
+        <div style="margin-top:8px" class="small">Class size: <input id="classSizeInput" type="number" value="20" style="width:70px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06)"></div>
+      </div>
+
+      <div class="dashboard">
+        <div style="display:flex;justify-content:space-between;align-items:center"><strong>Teacher Dashboard</strong><button class="btn ghost" id="exportBtn" title="Export campaign data">Export</button></div>
+        <div id="dashTable" class="table small" style="margin-top:8px">No rounds recorded yet.</div>
+      </div>
+
+      <div class="card small" style="background:linear-gradient(180deg,#fff,#fdfdfd);padding:10px;border-left:6px solid var(--saffron)">
+        <strong>Notes for teacher</strong>
+        <ul>
+          <li>Run each scenario as a short debate (5–10 minutes).</li>
+          <li>Use the debate notes field to record central arguments and consensus.</li>
+          <li>Enter vote counts manually and press <em>Record Votes</em>. The game will compute chapter score.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Content derived from supplied Class 6–8 textbooks. The campaign contains one scenario per chapter with medium-length textbook-based explanations.</div>
+</div>
+
+<script>
+// =====================
+// Campaign data (26 scenarios)
+// Each item: {id, class, chapter, title, text, options:[{text,type,explain}]}
+// type: 'perfect' | 'second' | 'none'
+// =====================
+const campaign = [
+  // Class 6 (7 chapters)
+  {id:1, class:6, chapter:1, title:'Understanding Diversity', text:'A new student from a different language group joins and feels left out during group activities. What should the class do?', options:[
+    {text:'Create mixed-language groups + a language-sharing board', type:'perfect', explain:'Encourages exchange and empathy; small regular practices change classroom culture.'},
+    {text:'Assign a buddy from the same language for a week', type:'second', explain:'Helps settle the student quickly but limits wider integration.'},
+    {text:'Ask the new student to speak only the class language', type:'none', explain:'Forces assimilation and may alienate the student.'},
+    {text:'Ignore and let the student adapt alone', type:'none', explain:'Leaves the problem unaddressed; isolation increases.'}
+  ]},
+  {id:2, class:6, chapter:2, title:'Diversity & Discrimination', text:'Some classmates tease another student because of their family background. What do you do?', options:[
+    {text:'Hold class discussion + create anti-teasing charter', type:'perfect', explain:'Addresses root attitudes and creates visible norms to hold peers accountable.'},
+    {text:'Teacher talks privately with the teasing students', type:'second', explain:'Immediate correction helps but doesn\'t build class-wide understanding.'},
+    {text:'Tell the student to ignore the teasing', type:'none', explain:'Places burden on victim; doesn\'t stop harmful behaviour.'},
+    {text:'Form separate groups so students don\'t interact', type:'none', explain:'Segregation avoids the problem but reinforces divisions.'}
+  ]},
+  {id:3, class:6, chapter:3, title:'What is Government?', text:'School has recurring broken taps with no clear person in charge. Who should students contact and how?', options:[
+    {text:'Identify school authority, collect evidence, submit joint request via class reps', type:'perfect', explain:'Teaches chain of responsibility and evidence-based civic action.'},
+    {text:'Ask teacher to patch it directly', type:'second', explain:'Quick fix helps but avoids engaging officials for permanent repair.'},
+    {text:'Post complaints on social media', type:'none', explain:'May get attention but can harm relationships; not structured.'},
+    {text:'Stop using taps altogether', type:'none', explain:'Avoidance reduces harm but doesn\'t solve shared resource problem.'}
+  ]},
+  {id:4, class:6, chapter:4, title:'Key Elements of a Democratic Government', text:'Student council wants to change playtime rules but can\'t agree. What ensures fair decision-making?', options:[
+    {text:'Class debate, allow amendments, secret-ballot vote with rules', type:'perfect', explain:'Shows democratic decision-making with debate, participation and secret ballot.'},
+    {text:'Teacher decides after listening to a few students', type:'second', explain:'Faster but reduces participation and learning about representation.'},
+    {text:'Flip a coin', type:'none', explain:'Random and ignores reasoned preferences.'},
+    {text:'Let the loudest voices decide', type:'none', explain:'Biased and unfair.'}
+  ]},
+  {id:5, class:6, chapter:5, title:'Panchayati Raj', text:'Village playground drainage blocked; villagers unsure who should fix it. What civic step helps?', options:[
+    {text:'Convene Gram Sabha, document problem, pass resolution asking Gram Panchayat for funds', type:'perfect', explain:'Uses local democratic institution to make a collective request for repair.'},
+    {text:'Small group fixes drain with donated labour', type:'second', explain:'Immediate help but may not secure future maintenance.'},
+    {text:'Complain to district office by phone', type:'none', explain:'Might be slow; local bodies often act faster.'},
+    {text:'Do nothing; hope rains clear it', type:'none', explain:'Inaction prolongs hazard.'}
+  ]},
+  {id:6, class:6, chapter:6, title:'Rural Livelihoods', text:'Farming families face water shortage; how to distribute scarce irrigation?', options:[
+    {text:'Create a rota decided in village council with transparent rules', type:'perfect', explain:'Collective rules reduce conflict and ensure fairness.'},
+    {text:'First come first served', type:'second', explain:'Quick but tends to favour those who reach water earlier.'},
+    {text:'Sell water to highest bidder', type:'none', explain:'Raises funds but creates inequality.'},
+    {text:'Leader decides privately', type:'none', explain:'Risks bias and lack of transparency.'}
+  ]},
+  {id:7, class:6, chapter:7, title:'Urban Livelihoods', text:'Street vendors fined heavily and losing income. How can neighbourhood respond?', options:[
+    {text:'Meet vendors, councillor and police to negotiate vending zones and guidelines', type:'perfect', explain:'Uses local governance to reach lawful, sustainable compromise.'},
+    {text:'Crowdsource money to pay fines for a month', type:'second', explain:'Immediate help but doesn\'t address systemic regulation.'},
+    {text:'Encourage vendors to relocate to outskirts', type:'none', explain:'Damages vendors\' access to customers.'},
+    {text:'Ignore the issue', type:'none', explain:'Harmful to vendors and community services.'}
+  ]},
+  // Class 7 (9 chapters)
+  {id:8, class:7, chapter:1, title:'On Equality', text:'Project team excludes girls from leadership. How should class respond?', options:[
+    {text:'Arrange activity showing leadership of all, set equal-opportunity rules', type:'perfect', explain:'Challenges stereotypes and institutionalises equality.'},
+    {text:'Let class vote ranking candidates by merit', type:'second', explain:'Good but biases can skew perception; combine with encouragement.'},
+    {text:'Let boys lead because they seem confident', type:'none', explain:'Reinforces bias.'},
+    {text:'Split tasks so girls do supportive work', type:'none', explain:'Reinforces gender roles.'}
+  ]},
+  {id:9, class:7, chapter:2, title:'Role of Government in Health', text:'Contagious illness spreads; families unsure if school should close. Action?', options:[
+    {text:'Liaise with local health centre and ward committee, follow public-health guidance', type:'perfect', explain:'Combines community participation and official expertise to protect public health.'},
+    {text:'School closes for a few days on its own', type:'second', explain:'Immediate protection but needs coordination and clear reopening criteria.'},
+    {text:'Spread awareness on social media only', type:'none', explain:'Helps but cannot replace medical guidance.'},
+    {text:'Ignore and continue as usual', type:'none', explain:'Risks further spread.'}
+  ]},
+  {id:10, class:7, chapter:3, title:'How the State Government Works', text:'State reduces funds for local school program. What should parents/students do?', options:[
+    {text:'Organise petition and deputation to MLA with data about program', type:'perfect', explain:'Uses representative channels with data and collective voice to influence state funding.'},
+    {text:'Approach local NGO for temporary funding', type:'second', explain:'Short-term relief but doesn\'t fix policy gap.'},
+    {text:'Protest outside education department', type:'none', explain:'May attract attention but needs structured demands.'},
+    {text:'Accept the cut and reduce services quietly', type:'none', explain:'Undermines accountability.'}
+  ]},
+  {id:11, class:7, chapter:4, title:'Growing Up as Boys & Girls', text:'Classmate teased for non-conforming behaviour. What to do?', options:[
+    {text:'Guided sessions about stereotypes, invite role models, update rules', type:'perfect', explain:'Education and exposure change attitudes; protective rules ensure safety.'},
+    {text:'Counsel the student privately', type:'second', explain:'Immediate support but doesn\'t change peer behaviour.'},
+    {text:'Encourage them to act more "typically"', type:'none', explain:'Denies identity.'},
+    {text:'Ignore teasing as normal', type:'none', explain:'Normalises bullying.'}
+  ]},
+  {id:12, class:7, chapter:5, title:'Women Change the World', text:'Library lacks books on women\'s achievements. How to improve access?', options:[
+    {text:'Work with librarian and NGO to create display + request budget via SMC', type:'perfect', explain:'Combines advocacy, collaboration and clear funding path.'},
+    {text:'Organise weekend readathon with borrowed books', type:'second', explain:'Raises awareness but doesn\'t change collection.'},
+    {text:'Ask only girls to contribute books', type:'none', explain:'Places burden on a group.'},
+    {text:'Stop discussing women\'s issues in class', type:'none', explain:'Reduces learning.'}
+  ]},
+  {id:13, class:7, chapter:6, title:'Understanding Media', text:'Viral message claims water is unsafe; panic grows. How to respond?', options:[
+    {text:'Check reliable sources, ask health officer and admin, share verified info', type:'perfect', explain:'Verify before sharing; use official sources to prevent misinformation.'},
+    {text:'Post a warning while awaiting confirmation', type:'second', explain:'May prevent harm but risks spreading false alarms.'},
+    {text:'Share widely to ensure everyone knows', type:'none', explain:'Spreads panic if false.'},
+    {text:'Ignore the message', type:'none', explain:'Risks missing real danger.'}
+  ]},
+  {id:14, class:7, chapter:7, title:'Understanding Advertising', text:'An expensive instant drink is trending and students pressure peers to buy. What do you do?', options:[
+    {text:'Teach a module on advertising and discuss claims/affordability', type:'perfect', explain:'Informs choices and reduces peer pressure by revealing ad techniques.'},
+    {text:'Ban products from school premises', type:'second', explain:'Short-term control but misses long-term critical thinking.'},
+    {text:'Encourage everyone to buy it', type:'none', explain:'Promotes inequality.'},
+    {text:'Say it\'s harmless and drop it', type:'none', explain:'Misses teaching moment.'}
+  ]},
+  {id:15, class:7, chapter:8, title:'Markets Around Us', text:'New shop sells cheap but unsafe supplies. Civic action?', options:[
+    {text:'Collect evidence, report to consumer/municipal authorities, inform parents', type:'perfect', explain:'Uses institutions for safety while educating community.'},
+    {text:'Boycott and inform neighbours', type:'second', explain:'May reduce harm locally but no official action.'},
+    {text:'Buy cheaper to help economy', type:'none', explain:'May endanger students.'},
+    {text:'Do nothing', type:'none', explain:'Puts children at risk.'}
+  ]},
+  {id:16, class:7, chapter:9, title:'A Shirt in the Market', text:'Shirts sold at fair are made by underpaid workers. How respond?', options:[
+    {text:'Research supply chain, report and ask organisers for fair-pay policies', type:'perfect', explain:'Investigation + advocacy promotes ethical consumption and policy change.'},
+    {text:'Refuse to buy any shirts at the fair', type:'second', explain:'Reduces demand but doesn\'t address system.'},
+    {text:'Start competing stall at higher prices', type:'none', explain:'Limited effect.'},
+    {text:'Ignore', type:'none', explain:'Misses chance to act.'}
+  ]},
+  // Class 8 (10 chapters)
+  {id:17, class:8, chapter:1, title:'The Indian Constitution', text:'School to draft a new code of conduct; students disagree about rights and duties. How to develop it?', options:[
+    {text:'Draft via representative committees, discuss, then ratify by vote', type:'perfect', explain:'Mirrors constitutional drafting: representation, debate and ratification create ownership.'},
+    {text:'Headteacher writes the code and announces it', type:'second', explain:'Efficient but removes participatory legitimacy.'},
+    {text:'Copy another school\'s code', type:'none', explain:'Avoids local context.'},
+    {text:'No code; manage case-by-case', type:'none', explain:'Leads to inconsistency.'}
+  ]},
+  {id:18, class:8, chapter:2, title:'Understanding Secularism', text:'Festival season overlaps and some students feel excluded. How ensure equal respect?', options:[
+    {text:'Celebrate a week of diversity with equal spotlight for each festival', type:'perfect', explain:'Practical respect for pluralism and models secular civic behaviour.'},
+    {text:'Alternate which festival gets main event each year', type:'second', explain:'Fair over time but may underrepresent small groups some years.'},
+    {text:'Celebrate only majority festival', type:'none', explain:'Undermines secular values.'},
+    {text:'Avoid celebrating any festival at school', type:'none', explain:'Eliminates expression and learning.'}
+  ]},
+  {id:19, class:8, chapter:3, title:'Why Do We Need a Parliament?', text:'Rule to cut assembly time is unpopular. Who should represent students?', options:[
+    {text:'Elect class reps to present evidence in student council and seek amendment', type:'perfect', explain:'Uses representative institutions to voice concerns and petition rule-makers.'},
+    {text:'Collect signatures and hand to principal', type:'second', explain:'Good collective voice but reps allow reasoned debate.'},
+    {text:'Hold loud protest every morning', type:'none', explain:'Attention-grabbing but unlikely to persuade.'},
+    {text:'Accept change quietly', type:'none', explain:'Misses engagement.'}
+  ]},
+  {id:20, class:8, chapter:4, title:'Understanding Laws', text:'New rule penalises late arrivals with extra homework; many find it excessive. How treat this rule?', options:[
+    {text:'Review via student-teacher committee and adjust sanctions', type:'perfect', explain:'Review ensures justice and proportionality; guards against excessive penalties.'},
+    {text:'Enforce strictly for a term then decide', type:'second', explain:'Shows consequences but may harm some students before review.'},
+    {text:'Enforce only for certain classes', type:'none', explain:'Unequal treatment undermines fairness.'},
+    {text:'Cancel all rules to avoid conflict', type:'none', explain:'Leads to lack of accountability.'}
+  ]},
+  {id:21, class:8, chapter:5, title:'Judiciary', text:'Disciplinary decision seems biased; students want impartial review. What process ensures fairness?', options:[
+    {text:'Independent appeal committee with neutral teachers and student reps', type:'perfect', explain:'Appeals mechanism ensures checks, fairness and procedural justice.'},
+    {text:'Ask principal to reconsider privately', type:'second', explain:'Quick fix but lacks transparency.'},
+    {text:'Start social campaign against decision-maker', type:'none', explain:'Harassment is not a fair remedy.'},
+    {text:'Accept decision without comment', type:'none', explain:'Fails to uphold accountability.'}
+  ]},
+  {id:22, class:8, chapter:6, title:'Criminal Justice System', text:'A student finds money in class and keeps it; others disagree whether it\'s theft. How resolve?', options:[
+    {text:'Report to teacher, attempt to find owner, if unclaimed hand to admin with documentation', type:'perfect', explain:'Protects property rights and teaches due process.'},
+    {text:'Keep it to avoid fuss', type:'second', explain:'Undermines trust and rule-observance.'},
+    {text:'Donate it immediately to charity', type:'none', explain:'Bypasses rightful ownership.'},
+    {text:'Hide it and blame someone', type:'none', explain:'Dishonest and criminal.'}
+  ]},
+  {id:23, class:8, chapter:7, title:'Understanding Marginalisation', text:'Some minority students miss extra coaching due to travel costs. How help?', options:[
+    {text:'Propose transport stipend or on-campus sessions via welfare committee', type:'perfect', explain:'Addresses structural barriers and uses institutional channels for equitable access.'},
+    {text:'Ask wealthier students to sponsor a few', type:'second', explain:'Helpful but may stigmatise; institutional solutions better.'},
+    {text:'Let students find tutors themselves', type:'none', explain:'Maintains status quo and widens inequality.'},
+    {text:'Cancel coaching for everyone', type:'none', explain:'Denies benefits to all.'}
+  ]},
+  {id:24, class:8, chapter:8, title:'Confronting Marginalisation', text:'School events always use one language excluding mother tongues. What schedule should be adopted?', options:[
+    {text:'Multilingual announcements with translations + mother-tongue segments', type:'perfect', explain:'Institutional accommodation prevents exclusion and affirms pluralism.'},
+    {text:'Rotate languages each month', type:'second', explain:'Rotation helps but may still disadvantage speakers of many small languages.'},
+    {text:'Use only official/majority language', type:'none', explain:'Excludes minorities.'},
+    {text:'Stop announcements', type:'none', explain:'Reduces civic communication.'}
+  ]},
+  {id:25, class:8, chapter:9, title:'Public Facilities', text:'Local bus stop has no ramp; elderly cannot board easily. How act?', options:[
+    {text:'Joint representation to municipal ward office with photos and signatures requesting ramp', type:'perfect', explain:'Uses local governance for accessible infrastructure — institutional, rights-based approach.'},
+    {text:'Volunteers carry people onto buses', type:'second', explain:'Short-term help but not sustainable accessible design.'},
+    {text:'Complain on social media', type:'none', explain:'May raise awareness but needs formal petitioning for resolution.'},
+    {text:'Avoid using the stop', type:'none', explain:'Excludes vulnerable residents.'}
+  ]},
+  {id:26, class:8, chapter:10, title:'Law & Social Justice', text:'School policy discriminates in scholarship eligibility. How fix?', options:[
+    {text:'Review criteria with diverse committee, identify bias and amend policy with compensatory measures', type:'perfect', explain:'Institutional review and amendment uphold justice.'},
+    {text:'Make ad-hoc exceptions for a few', type:'second', explain:'Helps individuals but doesn\'t repair policy.'},
+    {text:'Keep policy to avoid admin hassle', type:'none', explain:'Perpetuates injustice.'},
+    {text:'Cancel scholarship', type:'none', explain:'Removes benefit rather than correcting unfairness.'}
+  ]}
+];
+
+// =====================
+// State
+// =====================
+let round = 0; // index into campaign
+let classSize = 20;
+let totalScore = 0; // fractional; final will be rounded
+const CHAPTER_POINT = 100 / campaign.length; // points per perfect
+const SECOND_POINT = CHAPTER_POINT / 2;
+const records = []; // store per-round records
+
+// DOM refs
+const scTitle = document.getElementById('scTitle');
+const scText = document.getElementById('scText');
+const optionsList = document.getElementById('optionsList');
+const voteInputs = document.getElementById('voteInputs');
+const debateNotes = document.getElementById('debateNotes');
+const voteStatus = document.getElementById('voteStatus');
+const scoreMeter = document.getElementById('scoreMeter');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const roundDisplay = document.getElementById('roundDisplay');
+const classSizeInput = document.getElementById('classSizeInput');
+
+function renderRound(){
+  const item = campaign[round];
+  scTitle.textContent = `${item.class}th — Chapter ${item.chapter}: ${item.title}`;
+  scText.textContent = item.text;
+  optionsList.innerHTML = '';
+  voteInputs.innerHTML = '';
+  voteStatus.textContent = '';
+
+  item.options.forEach((opt,i)=>{
+    const div = document.createElement('div');
+    div.className = 'opt ' + (opt.type==='perfect'? 'perfect' : (opt.type==='second'? 'second':'') );
+    div.innerHTML = `<div style="font-weight:700">Option ${i+1}:</div><div style="margin-top:6px">${opt.text}</div>`;
+    optionsList.appendChild(div);
+
+    const row = document.createElement('div'); row.className='vote-row';
+    const lbl = document.createElement('label'); lbl.textContent = `Votes for option ${i+1}`;
+    const inp = document.createElement('input'); inp.type='number'; inp.min=0; inp.value=0; inp.dataset.optIndex = i; inp.addEventListener('input', validateVotes);
+    row.appendChild(lbl); row.appendChild(inp);
+    voteInputs.appendChild(row);
+  });
+
+  // update displays
+  roundDisplay.textContent = `Round ${round+1}/${campaign.length}`;
+  document.getElementById('classSize').textContent = classSize;
+}
+
+function validateVotes(){
+  const inputs = Array.from(voteInputs.querySelectorAll('input'));
+  let sum = inputs.reduce((s,el)=> s + (Number(el.value)||0), 0);
+  voteStatus.textContent = `Current total votes entered: ${sum} (must equal ${classSize})`;
+  if(sum !== classSize){ voteStatus.style.color = 'crimson'; }
+  else { voteStatus.style.color = 'green'; }
+}
+
+// record votes and compute score
+function recordVotes(){
+  // read inputs
+  const inputs = Array.from(voteInputs.querySelectorAll('input'));
+  let sum = inputs.reduce((s,el)=> s + (Number(el.value)||0), 0);
+  if(sum !== classSize){ alert(`Please enter votes summing to class size (${classSize}). Current: ${sum}`); return; }
+
+  const item = campaign[round];
+  const votes = inputs.map(i=> Number(i.value)||0);
+
+  // determine which option teacher selected as "class choice"? Actually class voted distribution — score depends on teacher's chosen solution
+  // We will compute player score based on majority (teacher can choose to award points to the option they intended as class consensus) BUT user asked: teacher runs debate then cast votes according to them through the teacher — so teacher inputs votes.
+
+  // find which option teacher considers best? We'll let teacher mark which option they think is perfect/second — but campaign already has types. So compute chapter points based on majority: if majority voted for the perfect option, award perfect points; if majority voted for second option, award second points; otherwise zero.
+
+  const maxVotes = Math.max(...votes);
+  const winners = votes.reduce((acc,v,i)=>{ if(v===maxVotes) acc.push(i); return acc; },[]);
+  // if tie between options, choose the one teacher marks? For now, if multiple winners, treat as split — no full credit unless the perfect option is among winners (then award accordingly proportionally)
+
+  const perfectIndex = item.options.findIndex(o=> o.type==='perfect');
+  const secondIndex = item.options.findIndex(o=> o.type==='second');
+
+  let chapterPoints = 0; let outcome = 'none';
+
+  if(winners.includes(perfectIndex)){
+    chapterPoints = CHAPTER_POINT; outcome='perfect';
+  } else if(winners.includes(secondIndex)){
+    chapterPoints = SECOND_POINT; outcome='second';
+  } else { chapterPoints = 0; outcome='none'; }
+
+  totalScore += chapterPoints; records.push({round:round+1, id:item.id, title:item.title, votes, outcome, chapterPoints, debateNotes: debateNotes.value});
+
+  // update UI: show explanation for each option
+  showExplanations(item);
+  updateScoreUI();
+  renderDashboard();
+}
+
+function showExplanations(item){
+  // append explanation text under options
+  const nodes = Array.from(optionsList.children);
+  nodes.forEach((n,i)=>{
+    const ex = document.createElement('div'); ex.className='small'; ex.style.marginTop='8px'; ex.style.padding='8px'; ex.style.borderTop='1px dashed rgba(0,0,0,0.04)'; ex.textContent = item.options[i].explain; n.appendChild(ex);
+  });
+}
+
+function updateScoreUI(){ scoreDisplay.textContent = Math.round(totalScore); scoreMeter.style.width = Math.round(totalScore) + '%'; }
+
+function renderDashboard(){ const dash = document.getElementById('dashTable'); if(records.length===0){ dash.innerHTML='No rounds recorded yet.'; return; }
+  let html = '<table style="width:100%;border-collapse:collapse"><tr><th>Round</th><th style="text-align:left">Chapter</th><th>Outcome</th><th>Points</th></tr>';
+  records.forEach(r=>{ html += `<tr><td style="padding:6px;border-top:1px solid #eee">${r.round}</td><td style="padding:6px;border-top:1px solid #eee">${r.title}</td><td style="padding:6px;border-top:1px solid #eee">${r.outcome}</td><td style="padding:6px;border-top:1px solid #eee">${Math.round(r.chapterPoints*100)/100}</td></tr>`});
+  html += '</table>'; dash.innerHTML = html; }
+
+// navigation
+function nextRound(){ if(round < campaign.length -1){ round++; renderRound(); } else { alert('This is the last scenario. Click Finish Campaign to end.'); } }
+function prevRound(){ if(round>0){ round--; renderRound(); } }
+
+function finishCampaign(){ document.getElementById('mainCard').style.display='none'; document.getElementById('scoreDisplay').textContent = Math.round(totalScore); document.getElementById('roundDisplay').textContent = 'Completed'; const end = document.createElement('div'); end.className='card'; end.innerHTML = `<h2>Campaign Complete</h2><p>Final score: <strong>${Math.round(totalScore)}</strong>/100</p><div><strong>Summary:</strong></div>`; const sum = document.createElement('div'); sum.style.marginTop='8px'; sum.innerHTML = '<ol>' + records.map(r=>`<li>Round ${r.round}: ${r.title} — ${r.outcome} (+${Math.round(r.chapterPoints*100)/100})</li>`).join('') + '</ol>'; end.appendChild(sum); document.querySelector('.app').appendChild(end); }
+
+function clearVotes(){ Array.from(voteInputs.querySelectorAll('input')).forEach(i=> i.value=0); debateNotes.value=''; validateVotes(); }
+
+// export
+function exportData(){ const payload = {date: new Date().toISOString(), classSize, totalScore, records, campaignInfo:{scenarios:campaign.length}}; const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='civic-campaign-results.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+// event wiring
+document.getElementById('nextBtn').addEventListener('click', nextRound);
+document.getElementById('prevBtn').addEventListener('click', prevRound);
+document.getElementById('recordVotes').addEventListener('click', recordVotes);
+document.getElementById('clearVotes').addEventListener('click', clearVotes);
+document.getElementById('finishBtn').addEventListener('click', finishCampaign);
+document.getElementById('exportBtn').addEventListener('click', exportData);
+classSizeInput.addEventListener('change', ()=>{ classSize = Number(classSizeInput.value) || 20; document.getElementById('classSize').textContent = classSize; validateVotes(); });
+
+// init
+renderRound(); updateScoreUI(); renderDashboard();
+// --- Added Tie-Resolution Override + PDF Export + CSV Export ---
+// Tie override UI
+const tieBox = document.createElement('div');
+tieBox.id = 'tieBox';
+tieBox.style.display = 'none';
+tieBox.style.marginTop = '12px';
+tieBox.innerHTML = `
+  <div style="padding:10px;border-radius:8px;background:#fff3cd;border:1px solid #ffeeba">
+    <strong>Tie detected.</strong> Select which option should determine scoring:<br>
+    <select id="tieSelect" style="margin-top:6px;padding:6px;border-radius:6px;border:1px solid #ccc"></select>
+    <button class="btn" id="applyTie" style="margin-left:8px">Apply</button>
+  </div>
+`;
+document.getElementById('debatePanel').appendChild(tieBox);
+
+let pendingTie = null;
+
+function recordVotes(){
+  const inputs = Array.from(voteInputs.querySelectorAll('input'));
+  let sum = inputs.reduce((s,el)=> s + (Number(el.value)||0), 0);
+  if(sum !== classSize){ alert(`Votes must total ${classSize}.`); return; }
+
+  const item = campaign[round];
+  const votes = inputs.map(i=> Number(i.value)||0);
+  const maxVotes = Math.max(...votes);
+  const winners = votes.reduce((acc,v,i)=>{ if(v===maxVotes) acc.push(i); return acc; },[]);
+
+  const perfectIndex = item.options.findIndex(o=> o.type==='perfect');
+  const secondIndex = item.options.findIndex(o=> o.type==='second');
+
+  // If tie between multiple winners → show override menu
+  if(winners.length > 1){
+    pendingTie = {item, votes, winners, perfectIndex, secondIndex};
+    const sel = document.getElementById('tieSelect'); sel.innerHTML = '';
+    winners.forEach(i=>{ const opt=document.createElement('option'); opt.value=i; opt.textContent = `Option ${i+1}`; sel.appendChild(opt); });
+    document.getElementById('tieBox').style.display = 'block';
+    return;
+  }
+
+  applyScoring(item, votes, winners[0], perfectIndex, secondIndex);
+}
+
+document.getElementById('applyTie').addEventListener('click', ()=>{
+  if(!pendingTie) return;
+  const chosen = Number(document.getElementById('tieSelect').value);
+  const {item, votes, perfectIndex, secondIndex} = pendingTie;
+  pendingTie = null;
+  document.getElementById('tieBox').style.display='none';
+  applyScoring(item, votes, chosen, perfectIndex, secondIndex);
+});
+
+function applyScoring(item, votes, winnerIndex, perfectIndex, secondIndex){
+  let chapterPoints=0; let outcome='none';
+  if(winnerIndex===perfectIndex){ chapterPoints=CHAPTER_POINT; outcome='perfect'; }
+  else if(winnerIndex===secondIndex){ chapterPoints=SECOND_POINT; outcome='second'; }
+
+  totalScore += chapterPoints;
+  records.push({round:round+1, id:item.id, title:item.title, votes, outcome, chapterPoints, debateNotes:debateNotes.value});
+
+  showExplanations(item);
+  updateScoreUI();
+  renderDashboard();
+}
+
+// --- CSV Export ---
+function exportCSV(){
+  let csv = 'Round,Chapter,Outcome,Points,Votes,Notes\n';
+  records.forEach(r=>{
+    csv += `${r.round},"${r.title}",${r.outcome},${r.chapterPoints},"${r.votes.join(' ')}","${(r.debateNotes||'').replace(/"/g,'""')}"\n`;
+  });
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='campaign.csv'; a.click(); a.remove();
+}
+
+// Add CSV export button
+const csvBtn=document.createElement('button'); csvBtn.textContent='CSV'; csvBtn.className='btn ghost'; csvBtn.style.marginLeft='8px';
+document.getElementById('exportBtn').after(csvBtn);
+csvBtn.addEventListener('click',exportCSV);
+
+// --- PDF Export (lightweight print-to-PDF mode using browser print) ---
+function exportPDF(){
+  const win = window.open('', '_blank');
+  const html = `<!doctype html><html><body>
+    <h1>Civic Campaign Report</h1>
+    <p>Date: ${new Date().toLocaleString()}</p>
+    <p>Class Size: ${classSize}</p>
+    <h2>Records</h2>
+    <ol>
+      ${records.map(r=>`<li><b>Round ${r.round} — ${r.title}</b><br>
+      Outcome: ${r.outcome}<br>
+      Points: ${r.chapterPoints}<br>
+      Votes: ${r.votes.join(', ')}<br>
+      Notes: ${r.debateNotes||''}</li>`).join('')}
+    </ol>
+  </body></html>`;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  win.print();
+}
+
+const pdfBtn=document.createElement('button'); pdfBtn.textContent='PDF'; pdfBtn.className='btn ghost'; pdfBtn.style.marginLeft='8px';
+document.getElementById('exportBtn').after(pdfBtn);
+pdfBtn.addEventListener('click',exportPDF);
+</script>
+</body>
+</html>
